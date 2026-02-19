@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스터디 인증</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f5f3f0;
+    --card: #ffffff;
+    --accent: #c8694a;
+    --accent2: #a0522d;
+    --green: #4a6741;
+    --blue: #5b7fa6;
+    --sky: #b8ccd8;
+    --yellow: #f9c74f;
+    --olive: #8faa84;
+    --text: #2c2c2c;
+    --muted: #7a7065;
+    --border: #d4cfc7;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+  }
+  /* ---- HEADER ---- */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 28px;
+    border-bottom: 1.5px solid var(--border);
+    background: #edeae3;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: none;
+  }
+  .logo { font-family: 'Noto Sans KR', sans-serif; font-size: 22px; color: var(--accent); letter-spacing: 1px; font-weight: 700; }
+  .member-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .member-tab {
+    padding: 6px 16px; border-radius: 999px; border: 2px solid var(--border);
+    background: transparent; color: var(--text); cursor: pointer; font-family: inherit;
+    font-size: 14px; transition: all .2s;
+  }
+  .member-tab.active { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+  .member-tab:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+  .add-member-btn {
+    background: none; border: 2px dashed var(--border); color: var(--muted);
+    padding: 6px 14px; border-radius: 999px; cursor: pointer; font-family: inherit;
+    font-size: 14px; transition: all .2s;
+  }
+  .add-member-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ---- LAYOUT ---- */
+  main { display: grid; grid-template-columns: 340px 1fr; gap: 28px; padding: 28px; max-width: 1200px; margin: 0 auto; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+
+  /* ---- CALENDAR ---- */
+  .calendar-wrap { background: var(--card); border-radius: var(--radius); padding: 24px; border: 1.5px solid var(--border); box-shadow: 4px 4px 0 #d4cfc7; }
+  .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .cal-title { font-family: 'Noto Sans KR', sans-serif; font-size: 18px; }
+  .cal-nav { display: flex; gap: 8px; }
+  .cal-nav button {
+    background: #fff; border: 1.5px solid var(--border); color: var(--text);
+    width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center; transition: background .15s;
+  }
+  .cal-nav button:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+  .cal-dow { text-align: center; font-size: 11px; color: var(--muted); padding: 4px 0; font-weight: bold; }
+  .cal-day {
+    aspect-ratio: 1; border-radius: 8px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; cursor: pointer; font-size: 13px;
+    position: relative; transition: background .15s; border: 1.5px solid transparent;
+  }
+  .cal-day:not(.empty):hover { background: #f0ece5; border-color: var(--accent); }
+  .cal-day.today { border-color: var(--accent); color: var(--accent); font-weight: bold; }
+  .cal-day.certified { background: #eef3eb; }
+  .cal-day.certified::after {
+    content: '✓'; font-size: 9px; color: var(--accent); position: absolute;
+    bottom: 3px; right: 4px; font-weight: bold;
+  }
+  .cal-day.selected { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
+  .cal-day.other-month { color: #ccc; cursor: default; }
+  .cal-day.empty { cursor: default; }
+  /* streak dots */
+  .streak-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); margin-top: 2px; }
+
+  /* ---- STAT STRIP ---- */
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 18px; }
+  .stat-box { background: var(--surface); border-radius: 10px; padding: 12px; text-align: center; border: 1.5px solid var(--border); }
+  .stat-val { font-family: 'Noto Sans KR', sans-serif; font-size: 22px; color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ---- RIGHT PANEL ---- */
+  .right-panel { display: flex; flex-direction: column; gap: 20px; }
+
+  /* ---- RECORD CARD ---- */
+  .record-card { background: var(--card); border-radius: var(--radius); padding: 24px; border: 1.5px solid var(--border); box-shadow: 4px 4px 0 #d4cfc7; }
+  .record-date { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .record-date span { color: var(--green); font-weight: bold; }
+  .certify-toggle {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 18px;
+    background: var(--surface); padding: 14px 18px; border-radius: 10px; border: 1.5px solid #ddd;
+  }
+  .toggle-switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0; background: #ddd; border-radius: 999px; cursor: pointer; transition: .3s;
+  }
+  .toggle-slider::before {
+    content: ''; position: absolute; width: 18px; height: 18px; background: #fff;
+    border-radius: 50%; left: 3px; top: 3px; transition: .3s;
+  }
+  .toggle-switch input:checked + .toggle-slider { background: var(--accent); }
+  .toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); }
+  .toggle-label { font-size: 14px; color: var(--text); }
+
+  textarea {
+    width: 100%; background: var(--surface); border: 1.5px solid #ddd; color: var(--text);
+    border-radius: 10px; padding: 14px; font-family: inherit; font-size: 14px; resize: vertical;
+    min-height: 100px; outline: none; transition: border-color .2s;
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: #bbb; }
+
+  /* photo upload */
+  .photo-area { margin-top: 14px; }
+  .photo-label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .photo-drop {
+    border: 2px dashed #ccc; border-radius: 10px; padding: 20px;
+    text-align: center; cursor: pointer; transition: border-color .2s; color: #bbb; font-size: 13px;
+  }
+  .photo-drop:hover { border-color: var(--accent); color: var(--accent); }
+  .photo-drop input { display: none; }
+  .photo-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 10px; }
+  .photo-thumb {
+    aspect-ratio: 1; border-radius: 8px; object-fit: cover; width: 100%;
+    border: 1.5px solid #ddd; position: relative;
+  }
+  .photo-thumb-wrap { position: relative; }
+  .photo-remove {
+    position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.6); color: #fff;
+    border: none; border-radius: 50%; width: 20px; height: 20px; cursor: pointer;
+    font-size: 12px; display: flex; align-items: center; justify-content: center;
+  }
+
+  .save-btn {
+    margin-top: 18px; width: 100%; padding: 14px; background: var(--accent); border: 2px solid var(--accent);
+    border-radius: 10px; color: #fff; font-family: 'Noto Sans KR', sans-serif;
+    font-size: 16px; letter-spacing: 1px; cursor: pointer; transition: all .2s;
+  }
+  .save-btn:hover { background: var(--accent2); border-color: var(--accent2); }
+  .save-btn:active { transform: scale(.98); }
+
+  /* ---- FEED ---- */
+  .feed-card { background: var(--card); border-radius: var(--radius); padding: 24px; border: 1.5px solid var(--border); box-shadow: 4px 4px 0 #d4cfc7; }
+  .feed-title { font-family: 'Noto Sans KR', sans-serif; font-size: 16px; margin-bottom: 16px; color: var(--accent); font-weight: 700; }
+  .feed-item { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .feed-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .feed-avatar {
+    width: 40px; height: 40px; border-radius: 50%; background: var(--accent);
+    display: flex; align-items: center; justify-content: center; font-weight: bold;
+    font-size: 16px; flex-shrink: 0; color: #fff;
+  }
+  .feed-content { flex: 1; min-width: 0; }
+  .feed-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; flex-wrap: wrap; }
+  .feed-name { font-size: 14px; font-weight: bold; color: var(--text); }
+  .feed-date { font-size: 11px; color: var(--muted); }
+  .feed-badge { background: var(--accent); color: #fff; font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: bold; }
+  .feed-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .feed-photos { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .feed-photo { width: 64px; height: 64px; border-radius: 6px; object-fit: cover; border: 1.5px solid var(--border); }
+
+  /* ---- MODAL ---- */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4);
+    z-index: 200; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: var(--radius); padding: 28px; width: 340px; border: 1.5px solid var(--border); box-shadow: 6px 6px 0 #d4cfc7; }
+  .modal h3 { font-family: 'Noto Sans KR', sans-serif; font-size: 18px; margin-bottom: 16px; color: var(--accent); font-weight: 700; }
+  .modal input {
+    width: 100%; background: var(--surface); border: 1.5px solid #ddd; color: var(--text);
+    border-radius: 8px; padding: 10px 14px; font-family: inherit; font-size: 14px; outline: none;
+    transition: border-color .2s;
+  }
+  .modal input:focus { border-color: var(--accent); }
+  .modal-btns { display: flex; gap: 10px; margin-top: 16px; }
+  .modal-btns button { flex: 1; padding: 10px; border-radius: 8px; border: none; font-family: inherit; cursor: pointer; font-size: 14px; }
+  .btn-cancel { background: var(--surface); color: var(--muted); border: 1.5px solid #ddd !important; }
+  .btn-confirm { background: var(--accent); color: #fff; font-family: 'Noto Sans KR', sans-serif; font-weight: 700; }
+  .btn-confirm:hover { background: var(--accent2); }
+
+  /* empty state */
+  .empty { text-align: center; color: var(--muted); font-size: 14px; padding: 30px 0; }
+  .empty-icon { font-size: 36px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📚 스터디 인증</div>
+  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+    <div class="member-tabs" id="memberTabs"></div>
+    <button class="add-member-btn" onclick="openAddModal()">+ 멤버 추가</button>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: CALENDAR -->
+  <aside>
+    <div class="calendar-wrap">
+      <div class="cal-header">
+        <span class="cal-title" id="calTitle"></span>
+        <div class="cal-nav">
+          <button onclick="changeMonth(-1)">‹</button>
+          <button onclick="changeMonth(1)">›</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="stats" id="statsStrip"></div>
+    </div>
+  </aside>
+
+  <!-- RIGHT PANEL -->
+  <section class="right-panel">
+    <!-- Record form -->
+    <div class="record-card">
+      <div class="record-date">선택한 날짜: <span id="selectedDateLabel">—</span></div>
+
+      <div class="certify-toggle">
+        <label class="toggle-switch">
+          <input type="checkbox" id="certifyToggle" onchange="onToggleChange()">
+          <div class="toggle-slider"></div>
+        </label>
+        <div class="toggle-label" id="toggleLabel">오늘 공부 완료 체크하기</div>
+      </div>
+
+      <div id="formBody" style="display:none;">
+        <textarea id="studyNote" placeholder="오늘 무엇을 공부했나요? (예: 알고리즘 DFS/BFS 30문제, 영어 단어 50개...)" maxlength="300"></textarea>
+        <div style="text-align:right; font-size:11px; color:var(--muted); margin-top:4px;"><span id="charCount">0</span>/300</div>
+
+        <div class="photo-area">
+          <div class="photo-label">📷 인증 사진 (선택)</div>
+          <div class="photo-drop" onclick="document.getElementById('photoInput').click()">
+            <input type="file" id="photoInput" accept="image/*" multiple onchange="handlePhotos(event)">
+            📁 사진을 클릭하여 업로드
+          </div>
+          <div class="photo-grid" id="photoPreview"></div>
+        </div>
+      </div>
+
+      <button class="save-btn" id="saveBtn" onclick="saveRecord()">💾 저장하기</button>
+    </div>
+
+    <!-- Feed -->
+    <div class="feed-card">
+      <div class="feed-title">🔥 최근 인증 피드</div>
+      <div id="feedList"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Add member modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3>👤 멤버 추가</h3>
+    <input type="text" id="newMemberName" placeholder="이름을 입력하세요" maxlength="10"
+      onkeydown="if(event.key==='Enter') confirmAddMember()">
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">취소</button>
+      <button class="btn-confirm" onclick="confirmAddMember()">추가하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =========================================================
+// STATE
+// =========================================================
+const COLORS = ['#f9c74f','#4a6741','#5b7fa6','#d4714a','#f9c74f','#4a6741','#5b7fa6','#d4714a','#f9c74f','#4a6741'];
+let state = {
+  members: ['나', '김민지', '이준호'],
+  activeMember: '나',
+  currentYear: new Date().getFullYear(),
+  currentMonth: new Date().getMonth(),
+  selectedDate: new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit'}).replace(/\. /g,'-').replace('.',''),
+  photos: [], // temp photos for current edit
+  records: {} // {memberId: {dateStr: {certified, note, photos:[dataUrl]}}}
+};
+
+// sample data
+function initSampleData() {
+  const today = new Date();
+  const addRecord = (member, daysAgo, note, certified=true) => {
+    const d = new Date(today); d.setDate(d.getDate()-daysAgo);
+    const ds = dateStr(d);
+    if(!state.records[member]) state.records[member] = {};
+    state.records[member][ds] = {certified, note, photos:[]};
+  };
+  addRecord('나',0,'알고리즘 BFS/DFS 문제 10개 풀었음. 재귀 개념 정리 완료');
+  addRecord('나',1,'CS 네트워크 OSI 7계층 정리 + 유튜브 강의 2개');
+  addRecord('나',3,'운영체제 메모리 관리 챕터 완독');
+  addRecord('김민지',0,'토익 RC 파트 5,6 50문제 연습');
+  addRecord('김민지',2,'영단어 100개 암기, 리스닝 1시간');
+  addRecord('이준호',1,'리액트 Hooks 공부, 미니 프로젝트 시작');
+  addRecord('이준호',0,'useState, useEffect 예제 구현 완료');
+}
+
+function dateStr(d) {
+  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function today() { return dateStr(new Date()); }
+
+// =========================================================
+// INIT
+// =========================================================
+initSampleData();
+state.selectedDate = today();
+renderAll();
+
+function renderAll() {
+  renderMemberTabs();
+  renderCalendar();
+  renderForm();
+  renderFeed();
+}
+
+// =========================================================
+// MEMBERS
+// =========================================================
+function getMemberColor(name) {
+  const i = state.members.indexOf(name);
+  return COLORS[i % COLORS.length];
+}
+function getMemberInitial(name) { return name[0]; }
+
+function renderMemberTabs() {
+  const tabs = document.getElementById('memberTabs');
+  tabs.innerHTML = state.members.map(m => `
+    <button class="member-tab ${m===state.activeMember?'active':''}"
+      style="${m===state.activeMember?`background:#4a6741;border-color:#4a6741;color:#fff;font-weight:700;`:''}"
+      onclick="setMember('${m}')">${m}</button>
+  `).join('');
+}
+
+function setMember(m) {
+  state.activeMember = m;
+  state.photos = [];
+  renderAll();
+}
+
+function openAddModal() { document.getElementById('modal').classList.add('open'); document.getElementById('newMemberName').focus(); }
+function closeModal() { document.getElementById('modal').classList.remove('open'); document.getElementById('newMemberName').value=''; }
+function confirmAddMember() {
+  const name = document.getElementById('newMemberName').value.trim();
+  if(!name) return;
+  if(state.members.includes(name)) { alert('이미 있는 이름이에요!'); return; }
+  if(state.members.length>=10) { alert('최대 10명까지 가능해요!'); return; }
+  state.members.push(name);
+  state.activeMember = name;
+  closeModal();
+  renderAll();
+}
+
+// =========================================================
+// CALENDAR
+// =========================================================
+function changeMonth(dir) {
+  state.currentMonth += dir;
+  if(state.currentMonth<0) { state.currentMonth=11; state.currentYear--; }
+  if(state.currentMonth>11) { state.currentMonth=0; state.currentYear++; }
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const y = state.currentYear, mo = state.currentMonth;
+  document.getElementById('calTitle').textContent = `${y}년 ${mo+1}월`;
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  const dows = ['일','월','화','수','목','금','토'];
+  dows.forEach(d => { const el=document.createElement('div'); el.className='cal-dow'; el.textContent=d; grid.appendChild(el); });
+
+  const firstDay = new Date(y,mo,1).getDay();
+  const daysInMonth = new Date(y,mo+1,0).getDate();
+  const daysInPrev = new Date(y,mo,0).getDate();
+  const todayStr = today();
+  const records = state.records[state.activeMember]||{};
+
+  // prev month filler
+  for(let i=0;i<firstDay;i++){
+    const day=daysInPrev-firstDay+1+i;
+    const el=document.createElement('div'); el.className='cal-day other-month'; el.textContent=day; grid.appendChild(el);
+  }
+
+  for(let d=1;d<=daysInMonth;d++){
+    const ds = `${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const rec = records[ds];
+    const el = document.createElement('div');
+    let cls = 'cal-day';
+    if(ds===todayStr) cls+=' today';
+    if(rec?.certified) cls+=' certified';
+    if(ds===state.selectedDate) cls+=' selected';
+    el.className=cls; el.textContent=d;
+    if(rec?.certified) { const dot=document.createElement('div'); dot.className='streak-dot'; el.appendChild(dot); }
+    el.onclick=()=>selectDate(ds);
+    grid.appendChild(el);
+  }
+
+  // stats
+  const allRecs = Object.values(records).filter(r=>r.certified);
+  const thisMonth = Object.entries(records).filter(([k,v])=>k.startsWith(`${y}-${String(mo+1).padStart(2,'0')}`)&&v.certified);
+  // streak
+  let streak=0, cur=new Date();
+  while(true){
+    const ds2=dateStr(cur);
+    if(records[ds2]?.certified) { streak++; cur.setDate(cur.getDate()-1); } else break;
+  }
+  document.getElementById('statsStrip').innerHTML = `
+    <div class="stat-box"><div class="stat-val">${thisMonth.length}</div><div class="stat-label">이번달</div></div>
+    <div class="stat-box"><div class="stat-val">${streak}</div><div class="stat-label">연속 🔥</div></div>
+    <div class="stat-box"><div class="stat-val">${allRecs.length}</div><div class="stat-label">총 인증</div></div>
+  `;
+}
+
+function selectDate(ds) {
+  state.selectedDate = ds;
+  state.photos = [];
+  renderCalendar();
+  renderForm();
+}
+
+// =========================================================
+// FORM
+// =========================================================
+function renderForm() {
+  const ds = state.selectedDate;
+  const [y,m,d] = ds.split('-');
+  document.getElementById('selectedDateLabel').textContent = `${y}년 ${parseInt(m)}월 ${parseInt(d)}일`;
+
+  const rec = (state.records[state.activeMember]||{})[ds];
+  const toggle = document.getElementById('certifyToggle');
+  toggle.checked = !!rec?.certified;
+  document.getElementById('toggleLabel').textContent = toggle.checked ? '✅ 공부 완료!' : '오늘 공부 완료 체크하기';
+  document.getElementById('formBody').style.display = toggle.checked ? 'block' : 'none';
+  document.getElementById('studyNote').value = rec?.note||'';
+  document.getElementById('charCount').textContent = (rec?.note||'').length;
+
+  // photos
+  const preview = document.getElementById('photoPreview');
+  preview.innerHTML = '';
+  const photos = rec?.photos||[];
+  photos.forEach((url,i) => {
+    const wrap=document.createElement('div'); wrap.className='photo-thumb-wrap';
+    wrap.innerHTML = `<img class="photo-thumb" src="${url}"><button class="photo-remove" onclick="removePhoto(${i})">✕</button>`;
+    preview.appendChild(wrap);
+  });
+  state.photos = [...photos];
+}
+
+document.getElementById('studyNote').addEventListener('input', function(){
+  document.getElementById('charCount').textContent = this.value.length;
+});
+
+function onToggleChange() {
+  const checked = document.getElementById('certifyToggle').checked;
+  document.getElementById('toggleLabel').textContent = checked ? '✅ 공부 완료!' : '오늘 공부 완료 체크하기';
+  document.getElementById('formBody').style.display = checked ? 'block' : 'none';
+}
+
+function handlePhotos(e) {
+  const files = Array.from(e.target.files);
+  if(state.photos.length+files.length>5) { alert('사진은 최대 5장까지 가능해요'); return; }
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      state.photos.push(ev.target.result);
+      renderPhotoPreview();
+    };
+    reader.readAsDataURL(file);
+  });
+  e.target.value='';
+}
+
+function renderPhotoPreview() {
+  const preview = document.getElementById('photoPreview');
+  preview.innerHTML = '';
+  state.photos.forEach((url,i) => {
+    const wrap=document.createElement('div'); wrap.className='photo-thumb-wrap';
+    wrap.innerHTML = `<img class="photo-thumb" src="${url}"><button class="photo-remove" onclick="removePhoto(${i})">✕</button>`;
+    preview.appendChild(wrap);
+  });
+}
+
+function removePhoto(i) {
+  state.photos.splice(i,1);
+  renderPhotoPreview();
+}
+
+function saveRecord() {
+  const ds = state.selectedDate;
+  const certified = document.getElementById('certifyToggle').checked;
+  const note = document.getElementById('studyNote').value.trim();
+  if(!state.records[state.activeMember]) state.records[state.activeMember]={};
+  if(certified) {
+    state.records[state.activeMember][ds] = { certified:true, note, photos:[...state.photos] };
+  } else {
+    delete state.records[state.activeMember][ds];
+  }
+  // animate save
+  const btn = document.getElementById('saveBtn');
+  btn.textContent = '✅ 저장 완료!';
+  setTimeout(()=>btn.textContent='💾 저장하기', 1500);
+  renderCalendar();
+  renderFeed();
+}
+
+// =========================================================
+// FEED
+// =========================================================
+function renderFeed() {
+  const feedEl = document.getElementById('feedList');
+  // gather all records
+  let all = [];
+  state.members.forEach(m => {
+    const recs = state.records[m]||{};
+    Object.entries(recs).forEach(([ds,rec]) => {
+      if(rec.certified) all.push({member:m, date:ds, ...rec});
+    });
+  });
+  // sort desc
+  all.sort((a,b)=>b.date.localeCompare(a.date));
+  all = all.slice(0,20);
+
+  if(!all.length) {
+    feedEl.innerHTML = `<div class="empty"><div class="empty-icon">📭</div>아직 인증 기록이 없어요</div>`;
+    return;
+  }
+
+  feedEl.innerHTML = all.map(r => {
+    const [y,m,d]=r.date.split('-');
+    const dateLabel=`${parseInt(m)}월 ${parseInt(d)}일`;
+    const isToday=r.date===today();
+    const photos = r.photos?.slice(0,3).map(url=>`<img class="feed-photo" src="${url}">`).join('')||'';
+    return `
+      <div class="feed-item">
+        <div class="feed-avatar" style="background:${getMemberColor(r.member)};color:${getMemberColor(r.member)==='#f9c74f'?'#2c2c2c':'#fff'}">${getMemberInitial(r.member)}</div>
+        <div class="feed-content">
+          <div class="feed-meta">
+            <span class="feed-name">${r.member}</span>
+            <span class="feed-date">${dateLabel}</span>
+            ${isToday?'<span class="feed-badge">오늘</span>':''}
+          </div>
+          ${r.note?`<div class="feed-text">${r.note}</div>`:'<div class="feed-text" style="color:var(--border)">메모 없음</div>'}
+          ${photos?`<div class="feed-photos">${photos}</div>`:''}
+        </div>
+      </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
